@@ -31,14 +31,14 @@
             startButton.disabled = true;
 
             try {
-                player.pause();
-                player.removeAttribute("src");
-                player.load();
+                // player.pause();
+                // player.removeAttribute("src");
+                // player.load();
 
-                if (audioURL !== null) {
-                    URL.revokeObjectURL(audioURL);
-                    audioURL = null;
-                }
+                // if (audioURL !== null) {
+                //     URL.revokeObjectURL(audioURL);
+                //     audioURL = null;
+                // }
 
                 const stream =
                     await navigator.mediaDevices.getUserMedia({
@@ -65,9 +65,16 @@
                         track => track.stop()
                     );
 
-                    audioURL = URL.createObjectURL(blob);
-                    player.src = audioURL;
-
+                    // audioURL = URL.createObjectURL(blob);
+                    // player.src = audioURL;
+                    const audio = document.createElement("audio");
+                    
+                    audio.controls = true;
+                    audio.preload = "metadata";
+                    audio.src = URL.createObjectURL(blob);
+                    
+                    document.body.appendChild(audio);
+                    
                     info.textContent =
                         "サイズ：" + blob.size +
                         " / MIME：" + blob.type;
