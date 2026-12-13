@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>録音テスト</title>
+</head>
+<body>
+
+    <h1>録音テスト</h1>
+
+    <button id="start">録音開始</button>
+    <button id="stop" disabled>録音停止</button>
+
+    <p id="info"></p>
+
+    <audio id="player" controls></audio>
+
+    <script>
+        const startButton = document.getElementById("start");
+        const stopButton = document.getElementById("stop");
+        const player = document.getElementById("player");
+        const info = document.getElementById("info");
+
+        let recorder;
+        let audioURL = null;
+
+        startButton.onclick = async () => {
+
+            startButton.disabled = true;
+
+            try {
+                player.pause();
+                player.removeAttribute("src");
+                player.load();
+
+                if (audioURL !== null) {
+                    URL.revokeObjectURL(audioURL);
+                    audioURL = null;
+                }
+
+                const stream =
+                    await navigator.mediaDevices.getUserMedia({
+                        audio: true
+                    });
+
+                const chunks = [];
+
+                recorder = new MediaRecorder(stream);
+
+                recorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        chunks.push(event.data);
+                    }
+                };
+
+                recorder.onstop = () => {
+
+                    const blob = new Blob(chunks, {
+                        type: chunks[0]?.type || recorder.mimeType
+                    });
+
+                    stream.getTracks().forEach(
+                        track => track.stop()
+                    );
+
+                    audioURL = URL.createObjectURL(blob);
+                    player.src = audioURL;
+
+                    info.textContent =
+                        "サイズ：" + blob.size +
+                        " / MIME：" + blob.type;
+
+                    startButton.disabled = false;
+                    stopButton.disabled = true;
+                };
+
+                recorder.start();
+
+                stopButton.disabled = false;
+
+            } catch (error) {
+                info.textContent = error.message;
+                startButton.disabled = false;
+            }
+        };
+
+        stopButton.onclick = () => {
+            stopButton.disabled = true;
+            recorder.stop();
+        };
+
+        player.onloadedmetadata = () => {
+            info.textContent +=
+                " / 再生時間：" + player.duration;
+        };
+    </script>
+
+</body>
+</html>
